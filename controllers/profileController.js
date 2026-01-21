@@ -1,8 +1,9 @@
 const { Profile, User } = require('../models')
 const cloudinary = require('cloudinary').v2
+const { Op } = require('sequelize')
 
 class ProfileController {
-    static async getProfile(req, res, next) {
+    static async getMyProfile(req, res, next) {
         try {
             const userId = req.user.id
 
@@ -64,7 +65,7 @@ class ProfileController {
     //     }
     // }
 
-    static async updateProfile(req, res, next) {
+    static async updateMyProfile(req, res, next) {
         try {
             const userId = req.user.id
             const { firstName, lastName, gender, lookingFor, education, interest, city, dateOfBirth } = req.body
@@ -110,6 +111,49 @@ class ProfileController {
             next(err)
         }
     }
+
+    static async getAllProfiles(req, res, next) {
+        try {
+            const userId = req.user.id
+
+            const myProfile = await Profile.findOne({ where: { userId } })
+            if (!myProfile) throw { name: "NotFound", message: "Please create your profile first" }
+
+            const discovery = await Profile.findAll({
+                where: {
+                    userId: { [Op.ne]: userId },
+                    gender: myProfile.lookingFor,
+                },
+                attributes: ['userId', 'firstName', 'lastName', 'photos', 'city', 'interest'],
+                include: [{ model: User, attributes: ['email'] }]
+            })
+
+            res.status(200).json(discovery)
+        } catch (err) {
+            next(err)
+        }
+    }
+
+    static async getProfileById(req, res, next) {
+        try {
+            const { id } = req.params
+
+            const profile = await Profile.findOne({
+                where: { userId: id },
+                include: [{
+                    model: User,
+                    attributes: ['email']
+                }]
+            })
+
+            if (!profile) throw { name: "NotFound", message: "User profile not found" };
+
+            res.status(200).json(profile)
+        } catch (err) {
+            next(err)
+        }
+    }
 }
 
 module.exports = ProfileController
+

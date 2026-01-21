@@ -1,6 +1,7 @@
 const { User, Profile } = require('../models')
 const { signToken } = require('../helpers/jwt.js')
 const { comparePassword } = require('../helpers/bcrypt.js')
+const { OAuth2Client } = require('google-auth-library')
 
 class UserController {
 
@@ -45,8 +46,46 @@ class UserController {
             next(err)
         }
     }
-    
 
+    static async googleLogin(req, res, next) {
+        try {
+            const { token } = req.headers
+            const client = new OAuth2Client();
+
+            const ticket = await client.verifyIdToken({
+                idToken: token,
+                audience: process.env.GOOGLE_CLIENT_ID
+            });
+
+            const gPayload = ticket.getPayload();
+
+            console.log(gPayload);
+
+            if (!gPayload.email_verified) throw { name: "GoogleLogin" }
+
+            const [user, created] = await User.findOrCreate({
+                where: {
+                    username: gPayload.email
+                },
+                defaults: {
+                    username: gPayload.email,
+                    password: "google_password"
+                },
+            });
+
+            const payload = {
+                id: user.id,
+                username: user.username,
+            }
+
+            const access_token = createToken(payload)
+
+            res.status(200).json({ access_token });
+        } catch (err) {
+            console.log(err);
+            next(err)
+        }
+    }
 
 }
 
