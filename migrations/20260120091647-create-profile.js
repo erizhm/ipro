@@ -51,10 +51,6 @@ module.exports = {
         allowNull: false,
         type: Sequelize.STRING
       },
-      aiFormulaic: {
-        type: Sequelize.TEXT,
-        allowNull: true
-      },
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE

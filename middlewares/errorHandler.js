@@ -19,7 +19,7 @@ module.exports = function errorHandler(err, req, res, next) {
     }
 
     if (err.name === 'Forbidden') {
-        return res.status(403).json({ message: err.message })
+        return res.status(403).json({ message: "Forbidden access" })
     }
 
     if (err.name === 'SequelizeValidationError' || err.name === 'SequelizeUniqueConstraintError') {

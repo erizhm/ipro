@@ -54,9 +54,6 @@ module.exports = (sequelize, DataTypes) => {
     city: {
       type: DataTypes.STRING,
       allowNull: false
-    },
-    aiFormulaic: {
-      type: DataTypes.TEXT,
     }
   }, {
     sequelize,
