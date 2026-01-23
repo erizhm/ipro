@@ -22,13 +22,15 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING,
       allowNull: false,
       validate: {
-        isEmail: true,
         notEmpty: {
           msg: 'Email cannot be empty'
         },
         notNull: {
           msg: 'Email is required'
         },
+        isEmail: {
+          msg: 'Invalid email format'
+        }
       }
     },
     password: {
