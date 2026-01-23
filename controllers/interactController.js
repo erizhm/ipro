@@ -10,10 +10,27 @@ class InteractionController {
 
             if (senderId == receiverId) throw { name: "BadRequest", message: "Cannot interact with yourself" }
 
-            const existing = await Interaction.findOne({
+            const existingLike = await Interaction.findOne({
                 where: { senderId, receiverId }
             })
-            if (existing) throw { name: "BadRequest", message: "Request already sent" }
+            if (existingLike) throw { name: "BadRequest", message: "You already liked this person" }
+
+            const backInteraction = await Interaction.findOne({
+                where: {
+                    senderId: receiverId,
+                    receiverId: senderId,
+                    status: 'pending'
+                }
+            })
+
+            if (backInteraction) {
+                await backInteraction.update({ status: 'accepted' });
+                return res.status(200).json({
+                    message: "It's a Match!",
+                    interaction: backInteraction,
+                    status: 'accepted'
+                })
+            }
 
             const newInteraction = await Interaction.create({
                 senderId,
@@ -21,9 +38,13 @@ class InteractionController {
                 status: 'pending'
             })
 
-            res.status(201).json(newInteraction)
+            res.status(201).json({
+                message: "Like sent successfully",
+                interaction: newInteraction,
+                status: 'pending'
+            })
         } catch (err) {
-            next(err);
+            next(err)
         }
     }
 
@@ -31,17 +52,20 @@ class InteractionController {
         try {
             const userId = req.user.id
 
-            const incoming = await Interaction.findAll({
-                where: { receiverId: userId, status: 'pending' },
-                include: [{ model: User, as: 'Sender', attributes: ['email'], include: [Profile] }]
+            const matches = await Interaction.findAll({
+                where: {
+                    [Op.or]: [
+                        { senderId: userId, status: 'accepted' },
+                        { receiverId: userId, status: 'accepted' }
+                    ]
+                },
+                include: [
+                    { model: User, as: 'Sender', attributes: ['email'], include: [Profile] },
+                    { model: User, as: 'Receiver', attributes: ['email'], include: [Profile] }
+                ]
             })
 
-            const outgoing = await Interaction.findAll({
-                where: { senderId: userId },
-                include: [{ model: User, as: 'Receiver', attributes: ['email'], include: [Profile] }]
-            })
-
-            res.status(200).json({ incoming, outgoing })
+            res.status(200).json({ myId: userId, matches: matches })
         } catch (err) {
             next(err)
         }
