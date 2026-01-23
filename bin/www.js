@@ -1,6 +1,6 @@
 const app = require('../app')
 
-const PORT = process.env.PORT || 80
+const PORT = process.env.PORT || 3000
 
 // app listener
 app.listen(PORT, '0.0.0.0', () => {
